@@ -16,19 +16,10 @@ jobs:
   build:
     name: Build & package (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    # macOS 运行器在免费额度下排队过久会被平台直接取消，结论是 cancelled 而非 failure，
-    # continue-on-error 兜不住。因此推送时只跑 Linux/Windows，macOS 由手动触发或
-    # Release 流水线验证（那里已做容错）。
-    if: ${{ matrix.optional != true || github.event_name == 'workflow_dispatch' }}
-    continue-on-error: ${{ matrix.optional == true }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-latest
-          - os: windows-latest
-          - os: macos-latest
-            optional: true
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
 
@@ -81,6 +72,46 @@ jobs:
           path: |
             hushread-*.tar.gz
             hushread-*.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  # macOS 运行器在免费额度下排队过久会被平台直接取消（结论是 cancelled 而非
+  # failure，continue-on-error 兜不住），所以不随每次推送运行，仅在手动触发 CI 时验证；
+  # 发布流水线中的 macOS 构建仍会尝试执行并对取消做容错。
+  build-macos:
+    name: Build & package (macos-latest)
+    runs-on: macos-latest
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Test
+        run: cargo test --locked
+
+      - name: Package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp target/release/hushread dist/
+          cp README.md README.zh-CN.md LICENSE CHANGELOG.md dist/
+          mkdir -p dist/books && cp -r books/. dist/books/
+          tar -czf "hushread-macos.tar.gz" -C dist .
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hushread-macos-latest
+          path: hushread-*.tar.gz
           if-no-files-found: error
           retention-days: 14
 
