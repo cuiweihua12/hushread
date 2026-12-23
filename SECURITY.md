@@ -28,6 +28,6 @@ the fix and coordinate a disclosure timeline with you.
 
 This project is a desktop reader that only touches files the user explicitly
 opens. It performs no network requests and stores nothing beyond a local
-`moyu_config.json` next to the executable. Reports that match this scope are
+`hushread_config.json` next to the executable. Reports that match this scope are
 most valuable — for example, unsafe file handling, path traversal, or anything
 that could cause code execution when opening a crafted book file.

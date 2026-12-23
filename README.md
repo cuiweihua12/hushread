@@ -1,10 +1,10 @@
 <div align="center">
 
-# novel-moyu · a stealth novel reader
+# hushread · a stealth novel reader
 
 **A floating reader disguised as an ordinary editor/log window: rounded translucent card, no frame, freely draggable.**
 
-![CI](https://github.com/cuiweihua12/novel-moyu/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/cuiweihua12/hushread/actions/workflows/ci.yml/badge.svg)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 ![Rust](https://img.shields.io/badge/rust-stable-orange)
 ![Platform](https://img.shields.io/badge/platform-windows%20%7C%20linux%20%7C%20macos-blue)
@@ -21,14 +21,15 @@ Dark theme — a hair-thin toolbar on top, a status bar at the bottom, text floa
 
 ![Dark theme](screenshots/01_深色主界面.png)
 
-Press `Tab` to open the chapter list and jump to any chapter; switch between
-「目录 / 书架」(table of contents / bookshelf) on the left:
+Press `Tab` to open the side panel and jump to any chapter; switch between
+「目录 / 书架 / 设置」(TOC / bookshelf / settings) on the left:
 
 ![Chapter list](screenshots/02_章节目录.png)
 
-Light theme, which looks like an ordinary document:
+Settings panel: jump by chapter number or title keyword, customise the chapter regex, and
+pick a body background colour with the eyedropper:
 
-![Light theme](screenshots/03_浅色主题.png)
+![Settings](screenshots/03_设置面板.png)
 
 Log-stream disguise — every paragraph becomes a timestamped log line:
 
@@ -41,10 +42,12 @@ move it**, and drag the bottom-right corner to resize.
 
 | Action | Key / control |
 | --- | --- |
-| Scroll the text | mouse wheel / `↑` `↓` |
-| Previous / next chapter | `←` `→` / `PageUp` `PageDown`, top-bar `◀` `▶` |
-| Jump to any chapter | `Tab` or `Ctrl+L`, then click a chapter |
-| Switch book | the 「书架」tab in the left panel, or drop a `.txt` onto the window |
+| Scroll the text | mouse wheel / `↑` `↓` / `W` `S` |
+| Previous / next chapter | `←` `→` / `PageUp` `PageDown` / `A` `D`, top-bar `◀` `▶` |
+| Jump to any chapter | `Tab` or `Ctrl+L` then click a chapter; or type a chapter number / title keyword in 「设置」 |
+| Change the chapter regex | 「设置」→ pick a preset (第X章 / 第X节 / Chapter N / 数字. / 【标题】) or write your own, then Apply |
+| Change the body background | 「设置」→ type a hex colour, or use the eyedropper to sample any pixel on screen |
+| Switch book | the 「书架」tab in the side panel, or drop a `.txt` onto the window |
 | Cycle disguise | `F7`, top-bar 「形」 |
 | Cycle theme | `Ctrl+T`, top-bar 「色」 |
 | Font size | `Ctrl+=` / `Ctrl+-`, top-bar 「A-」「A+」 |
@@ -53,7 +56,9 @@ move it**, and drag the bottom-right corner to resize.
 | Hide (boss key) | `Ctrl+Alt+H` / `` Alt+` `` / `Esc` |
 | Quit | `Ctrl+Alt+Q`, top-bar close button |
 
-Window position, theme and font size are written back to the config automatically.
+Window position, theme, font size and background colour are written back to the config
+automatically. While a text field in 「设置」 has focus, `W`/`A`/`S`/`D` and `Tab` do not
+trigger navigation.
 
 ## How the camouflage works (five layers)
 
@@ -77,19 +82,19 @@ comments or a timestamped log stream.
 ## Build & run
 
 ```bash
-git clone https://github.com/cuiweihua12/novel-moyu.git
-cd novel-moyu
+git clone https://github.com/cuiweihua12/hushread.git
+cd hushread
 cargo run --release                                   # just run
 cargo run --release -- books/示例小说.txt              # open a book on start
 ```
 
 You can also drop a `.txt` onto the window or put books into `books/` and pick one from the
-「书架」tab. Settings live in `moyu_config.json` next to the executable — no installer needed.
+「书架」tab. Settings live in `hushread_config.json` next to the executable — no installer needed.
 
 ## Project layout
 
 ```text
-novel-moyu/
+hushread/
 ├── Cargo.toml
 ├── books/示例小说.txt           # sample novel
 ├── screenshots/                # real run captures
@@ -101,7 +106,9 @@ novel-moyu/
     ├── reader/mod.rs           # chapter navigation, scroll progress
     ├── source/{mod.rs,txt.rs}  # book loading, encoding detection, chapter splitting
     ├── ui/{mod.rs,fonts.rs}    # themes, hand-drawn icons, disguise text, CJK fonts
-    └── platform/windows.rs     # taskbar / Alt+Tab hiding
+    └── platform/
+        ├── windows.rs          # taskbar / Alt+Tab hiding, eyedropper
+        └── linux.rs            # X11 eyedropper
 ```
 
 ## Notes
@@ -116,10 +123,12 @@ novel-moyu/
 
 ## Roadmap
 
-- Done: TXT reading (UTF-8 / GB18030 / UTF-16), regex chapter splitting, click-to-jump chapter
-  list, keyboard chapter navigation, bookshelf, reading progress, adjustable font/line
-  height/opacity, three themes, four disguises, immersive mode, window drag & resize, two boss
-  keys, auto-hide, drag-and-drop and CLI book opening.
+- Done: TXT reading (UTF-8 / GB18030 / UTF-16), built-in 「第X章 章节名」 default plus
+  user-defined chapter regex, click-to-jump chapter list, jump by chapter number / title
+  keyword, `WASD` and arrow-key navigation, bookshelf, reading progress, adjustable
+  font/line-height/opacity, custom body background colour (eyedropper + hex), three themes,
+  four disguises, immersive mode, window drag & resize, two boss keys, auto-hide, drag-and-drop
+  and CLI book opening.
 - Planned: EPUB parsing (branch reserved in `source/mod.rs`), tray icon and autostart.
 
 ## Disclaimer

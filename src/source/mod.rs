@@ -18,8 +18,14 @@ pub struct Book {
     pub chapters: Vec<Chapter>,
 }
 
-/// 统一入口。当前只实现了 txt，epub 分支预留在这里。
+/// 用内置默认规则开书
 pub fn load_book(path: &Path) -> anyhow::Result<Book> {
+    load_book_with(path, None)
+}
+
+/// 统一入口，`chapter_regex` 是用户自定义的章节匹配规则（None 用内置默认）。
+/// 当前只实现了 txt，epub 分支预留在这里。
+pub fn load_book_with(path: &Path, chapter_regex: Option<&str>) -> anyhow::Result<Book> {
     let ext = path
         .extension()
         .map(|e| e.to_string_lossy().to_lowercase())
@@ -29,6 +35,6 @@ pub fn load_book(path: &Path) -> anyhow::Result<Book> {
         "epub" => Err(anyhow::anyhow!(
             "EPUB 支持在下一阶段接入，当前版本请使用 TXT"
         )),
-        _ => txt::load(path),
+        _ => txt::load(path, chapter_regex),
     }
 }

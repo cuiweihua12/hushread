@@ -7,12 +7,44 @@ use crate::config::WINDOW_TITLE;
 use std::thread;
 use std::time::Duration;
 use windows::core::PCWSTR;
-use windows::Win32::Foundation::HWND;
+use windows::Win32::Foundation::{HWND, POINT};
+use windows::Win32::Graphics::Gdi::{GetDC, GetPixel, ReleaseDC, CLR_INVALID};
 use windows::Win32::UI::WindowsAndMessaging::{
-    FindWindowW, GetForegroundWindow, GetWindowLongPtrW, SetWindowLongPtrW, SetWindowPos,
-    GWL_EXSTYLE, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
-    WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
+    FindWindowW, GetCursorPos, GetForegroundWindow, GetWindowLongPtrW, SetWindowLongPtrW,
+    SetWindowPos, GWL_EXSTYLE, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+    SWP_NOZORDER, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
 };
+
+/// 光标在屏幕上的位置（物理像素），吸管取色用
+pub fn cursor_pos() -> Option<(i32, i32)> {
+    let mut p = POINT::default();
+    unsafe { GetCursorPos(&mut p).ok()? };
+    Some((p.x, p.y))
+}
+
+/// 读屏幕上某一点的像素颜色，吸管取色用。
+/// 取整个屏幕的 DC，所以吸到的是屏幕上真实显示的颜色。
+pub fn screen_color(x: i32, y: i32) -> Option<[u8; 3]> {
+    unsafe {
+        let hdc = GetDC(None);
+        if hdc.is_invalid() {
+            return None;
+        }
+        let color = GetPixel(hdc, x, y);
+        let _ = ReleaseDC(None, hdc);
+
+        if color == CLR_INVALID {
+            return None;
+        }
+        // COLORREF 的字节序是 0x00BBGGRR
+        let v = color.0;
+        Some([
+            (v & 0xFF) as u8,
+            ((v >> 8) & 0xFF) as u8,
+            ((v >> 16) & 0xFF) as u8,
+        ])
+    }
+}
 
 /// 窗口创建后异步抹掉任务栏痕迹。失败也不影响程序运行，
 /// 只是隐蔽性少一层。

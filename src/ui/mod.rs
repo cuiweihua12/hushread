@@ -32,6 +32,18 @@ impl From<Theme> for Pal {
     }
 }
 
+impl Pal {
+    /// 按当前设置展开调色板：主题给基准色，吸管取来的自定义底色只覆盖面板底色，
+    /// 文字与强调色仍跟着主题走，保证任何底色下正文都看得清。
+    pub fn resolve(s: &Settings) -> Self {
+        let mut p = Pal::from(s.theme);
+        if let Some(bg) = s.custom_bg {
+            p.bg = bg;
+        }
+        p
+    }
+}
+
 pub fn rgb(c: [u8; 3]) -> egui::Color32 {
     egui::Color32::from_rgb(c[0], c[1], c[2])
 }
@@ -48,9 +60,13 @@ pub fn window_fill(pal: &Pal, opacity: f32) -> egui::Color32 {
 
 /// 全局视觉：窗口底色彻底透明，去掉阴影与描边
 pub fn apply_visuals(ctx: &egui::Context, s: &Settings) {
-    let mut v = match s.theme {
-        Theme::Dark => egui::Visuals::dark(),
-        _ => egui::Visuals::light(),
+    let pal = Pal::resolve(s);
+    // 底色偏暗就用深色控件、偏亮就用浅色控件，吸管取到什么底色都能配
+    let lum = (pal.bg[0] as u32 * 299 + pal.bg[1] as u32 * 587 + pal.bg[2] as u32 * 114) / 1000;
+    let mut v = if lum < 128 {
+        egui::Visuals::dark()
+    } else {
+        egui::Visuals::light()
     };
     v.panel_fill = egui::Color32::TRANSPARENT;
     v.window_fill = egui::Color32::TRANSPARENT;
@@ -59,7 +75,7 @@ pub fn apply_visuals(ctx: &egui::Context, s: &Settings) {
     v.popup_shadow = egui::epaint::Shadow::NONE;
     v.window_stroke = egui::Stroke::NONE;
     v.widgets.noninteractive.bg_stroke = egui::Stroke::NONE;
-    v.override_text_color = Some(rgb(s.theme.fg()));
+    v.override_text_color = Some(rgb(pal.fg));
     ctx.set_visuals(v);
 }
 

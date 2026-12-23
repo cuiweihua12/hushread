@@ -49,29 +49,29 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp target/release/novel-moyu dist/
+          cp target/release/hushread dist/
           cp README.md README.zh-CN.md LICENSE CHANGELOG.md dist/
           mkdir -p dist/books && cp -r books/. dist/books/
-          tar -czf "novel-moyu-${RUNNER_OS}.tar.gz" -C dist .
+          tar -czf "hushread-${RUNNER_OS}.tar.gz" -C dist .
 
       - name: Package (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item target/release/novel-moyu.exe dist/
+          Copy-Item target/release/hushread.exe dist/
           Copy-Item README.md, README.zh-CN.md, LICENSE, CHANGELOG.md dist/
           New-Item -ItemType Directory -Force -Path dist/books | Out-Null
           Copy-Item books/* dist/books/
-          Compress-Archive -Path dist/* -DestinationPath "novel-moyu-$env:RUNNER_OS.zip"
+          Compress-Archive -Path dist/* -DestinationPath "hushread-$env:RUNNER_OS.zip"
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: novel-moyu-${{ matrix.os }}
+          name: hushread-${{ matrix.os }}
           path: |
-            novel-moyu-*.tar.gz
-            novel-moyu-*.zip
+            hushread-*.tar.gz
+            hushread-*.zip
           if-no-files-found: error
           retention-days: 14
 

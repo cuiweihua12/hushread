@@ -61,27 +61,27 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp "target/${{ matrix.target }}/release/novel-moyu" dist/
+          cp "target/${{ matrix.target }}/release/hushread" dist/
           cp README.md README.zh-CN.md LICENSE CHANGELOG.md dist/
           mkdir -p dist/books && cp -r books/. dist/books/
-          tar -czf "novel-moyu-${{ matrix.target }}.tar.gz" -C dist .
+          tar -czf "hushread-${{ matrix.target }}.tar.gz" -C dist .
 
       - name: Package (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item "target/${{ matrix.target }}/release/novel-moyu.exe" dist/
+          Copy-Item "target/${{ matrix.target }}/release/hushread.exe" dist/
           Copy-Item README.md, README.zh-CN.md, LICENSE, CHANGELOG.md dist/
           New-Item -ItemType Directory -Force -Path dist/books | Out-Null
           Copy-Item books/* dist/books/
-          Compress-Archive -Path dist/* -DestinationPath "novel-moyu-${{ matrix.target }}.zip"
+          Compress-Archive -Path dist/* -DestinationPath "hushread-${{ matrix.target }}.zip"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: novel-moyu-${{ matrix.target }}
-          path: novel-moyu-${{ matrix.target }}.*
+          name: hushread-${{ matrix.target }}
+          path: hushread-${{ matrix.target }}.*
           if-no-files-found: error
 
   release:

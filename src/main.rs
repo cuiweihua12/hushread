@@ -12,7 +12,7 @@ use eframe::egui;
 
 fn main() -> eframe::Result<()> {
     let mut settings = config::Settings::load();
-    // 支持 `novel-moyu.exe D:\book\海边旧事.txt` 直接开书
+    // 支持 `hushread.exe D:\book\海边旧事.txt` 直接开书
     if let Some(path) = app::book_from_args() {
         settings.last_book = Some(path);
         settings.chapter_index = 0;
@@ -38,7 +38,7 @@ fn main() -> eframe::Result<()> {
         Box::new(move |cc| {
             ui::fonts::install_cjk_fonts(&cc.egui_ctx);
             platform::after_window_created();
-            Ok(Box::new(app::MoyuApp::new(cc, settings)) as Box<dyn eframe::App>)
+            Ok(Box::new(app::HushreadApp::new(cc, settings)) as Box<dyn eframe::App>)
         }),
     )
 }

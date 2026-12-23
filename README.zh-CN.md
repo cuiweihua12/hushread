@@ -1,10 +1,10 @@
 <div align="center">
 
-# novel-moyu · 摸鱼小说阅读器
+# hushread · 摸鱼小说阅读器
 
 **一个伪装成普通编辑器/日志的浮动阅读器：圆角悬浮卡片、无边框、可自由拖动。**
 
-![CI](https://github.com/cuiweihua12/novel-moyu/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/cuiweihua12/hushread/actions/workflows/ci.yml/badge.svg)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 ![Rust](https://img.shields.io/badge/rust-stable-orange)
 ![Platform](https://img.shields.io/badge/platform-windows%20%7C%20linux%20%7C%20macos-blue)
@@ -21,13 +21,13 @@
 
 ![深色主界面](screenshots/01_深色主界面.png)
 
-按 `Tab` 呼出章节目录，点任意一章直接跳过去；左侧可在「目录 / 书架」之间切换：
+按 `Tab` 呼出侧栏，点任意一章直接跳过去；左侧可在「目录 / 书架 / 设置」之间切换：
 
 ![章节目录](screenshots/02_章节目录.png)
 
-浅色主题，像一份普通的文档正文：
+设置面板：按章号或章节名关键词跳转、自定义章节匹配正则、吸管取色改正文底色：
 
-![浅色主题](screenshots/03_浅色主题.png)
+![设置面板](screenshots/03_设置面板.png)
 
 编译日志形态，每段正文伪装成一行带时间戳的日志：
 
@@ -39,10 +39,12 @@
 
 | 操作 | 按键 / 位置 |
 | --- | --- |
-| 滚动正文 | 鼠标滚轮 / `↑` `↓` |
-| 上一章 / 下一章 | `←` `→` / `PageUp` `PageDown`，顶栏 `◀` `▶` |
-| 跳到任意一章 | `Tab` 或 `Ctrl+L` 呼出目录，点击章节 |
-| 切换书 | 目录面板里的「书架」标签，或把 `.txt` 拖进窗口 |
+| 滚动正文 | 鼠标滚轮 / `↑` `↓` / `W` `S` |
+| 上一章 / 下一章 | `←` `→` / `PageUp` `PageDown` / `A` `D`，顶栏 `◀` `▶` |
+| 跳到任意一章 | `Tab` 或 `Ctrl+L` 呼出目录点章节；也可在「设置」里填章号或章节名关键词再点跳转 |
+| 换章节匹配规则 | 侧栏「设置」：选预设（第X章 / 第X节 / Chapter N / 数字. / 【标题】）或手写正则，点「应用」 |
+| 改正文底色 | 侧栏「设置」：手填色值，或用「吸管」吸取屏幕上任意位置的颜色 |
+| 切换书 | 侧栏「书架」标签，或把 `.txt` 拖进窗口 |
 | 换伪装形态 | `F7`，顶栏「形」 |
 | 换配色主题 | `Ctrl+T`，顶栏「色」 |
 | 调整字号 | `Ctrl+=` / `Ctrl+-`，顶栏「A-」「A+」 |
@@ -51,7 +53,8 @@
 | 隐藏（老板键） | `Ctrl+Alt+H` / `` Alt+` `` / `Esc` |
 | 退出 | `Ctrl+Alt+Q`，顶栏叉号 |
 
-每次拖动窗口、切换主题、调整字号都会自动写回配置，下次启动保持原样。
+每次拖动窗口、切换主题、调整字号、改底色都会自动写回配置，下次启动保持原样。
+在「设置」的输入框里打字时，`W`/`A`/`S`/`D` 与 `Tab` 不会触发翻页，避免误操作。
 
 ## 隐蔽手段（五层）
 
@@ -71,19 +74,19 @@
 ## 运行
 
 ```bash
-git clone https://github.com/cuiweihua12/novel-moyu.git
-cd novel-moyu
+git clone https://github.com/cuiweihua12/hushread.git
+cd hushread
 cargo run --release                                   # 直接跑
 cargo run --release -- books/示例小说.txt              # 启动即开某本书
 ```
 
 也可把 `.txt` 直接**拖进窗口**，或放进 `books/` 目录后在「书架」里挑。配置写在可执行文件
-同目录的 `moyu_config.json`，是绿色免安装风格。
+同目录的 `hushread_config.json`，是绿色免安装风格。
 
 ## 目录结构
 
 ```text
-novel-moyu/
+hushread/
 ├── Cargo.toml
 ├── books/示例小说.txt           # 示例小说
 ├── screenshots/                # 真实运行截图
@@ -100,8 +103,9 @@ novel-moyu/
     │   ├── mod.rs              # 主题配色、自绘图标、伪装文本生成
     │   └── fonts.rs            # 中文字体加载（按平台候选路径）
     └── platform/
-        ├── mod.rs
-        └── windows.rs          # 任务栏 / Alt+Tab 隐身
+        ├── mod.rs              # 平台分发
+        ├── windows.rs          # 任务栏 / Alt+Tab 隐身、吸管取色
+        └── linux.rs            # X11 版吸管取色
 ```
 
 ## 实现说明
@@ -121,9 +125,11 @@ novel-moyu/
 
 ## 已实现 / 待接入
 
-- 已实现：TXT 阅读（UTF-8 / GB18030 / UTF-16 自动识别）、正则分章、章节目录点击跳转、
-  键盘翻章、书架切换、滚动进度记忆、字号行距不透明度可调、三套配色主题、四种伪装形态、
-  沉浸模式、窗口拖动与缩放、全局老板键（两套）、自动隐匿、拖拽开书、命令行开书。
+- 已实现：TXT 阅读（UTF-8 / GB18030 / UTF-16 自动识别）、内置默认「第X章 章节名」正则 +
+  用户自定义正则分章、章节目录点击跳转、按章号 / 关键词跳转、`WASD` 与方向键翻章滚动、
+  书架切换、滚动进度记忆、字号行距不透明度可调、自定义正文底色（吸管取色 + 手填色值）、
+  三套配色主题、四种伪装形态、沉浸模式、窗口拖动与缩放、全局老板键（两套）、自动隐匿、
+  拖拽开书、命令行开书。
 - 待接入：EPUB 解析（`source/mod.rs` 已留分支并给出明确提示）、托盘图标与开机自启。
 
 ## 免责声明

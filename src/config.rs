@@ -1,8 +1,19 @@
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// 窗口标题只用于任务栏 / Alt+Tab 显示，刻意伪装成普通编辑器
 pub const WINDOW_TITLE: &str = "untitled - notepad";
+
+/// 内置默认章节匹配规则：匹配「第X章 章节名」独占一行的写法。
+///
+/// 覆盖「第一章 雾港的清晨」「第一百六十一章 江湖轰动！阎王聚会？（二合一！）」
+/// 这类网文标题；章号后的名字可省略。因为要求整行匹配，
+/// 正文里出现的「第一章」这种词不会被误当成章节头。
+pub const DEFAULT_CHAPTER_REGEX: &str = r"(?m)^[ \t\x{3000}]*第[0-9零一二三四五六七八九十百千万两]+[章节回卷篇](?:[ \t\x{3000}]+\S.*)?$";
+
+/// 配置文件与旧版配置文件名（旧版项目曾名为 novel-moyu）
+const CONFIG_FILE: &str = "hushread_config.json";
+const LEGACY_CONFIG_FILE: &str = "moyu_config.json";
 
 /// 正文伪装形态
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -151,6 +162,10 @@ pub struct Settings {
     pub show_chapter_list: bool,
     /// 目录面板宽度
     pub list_width: f32,
+    /// 自定义正文底色（吸管取色或手填 hex），None 表示跟随主题
+    pub custom_bg: Option<[u8; 3]>,
+    /// 自定义章节匹配正则，None 表示用内置默认规则
+    pub chapter_regex: Option<String>,
     /// 最近打开的书
     pub last_book: Option<PathBuf>,
     pub chapter_index: usize,
@@ -175,6 +190,8 @@ impl Default for Settings {
             immersive: false,
             show_chapter_list: false,
             list_width: 200.0,
+            custom_bg: None,
+            chapter_regex: None,
             last_book: None,
             chapter_index: 0,
             scroll_offset: 0.0,
@@ -189,18 +206,18 @@ impl Default for Settings {
 impl Settings {
     /// 配置写在可执行文件同目录，做成绿色免安装工具
     pub fn config_path() -> PathBuf {
-        if let Ok(exe) = std::env::current_exe() {
-            if let Some(dir) = exe.parent() {
-                return dir.join("moyu_config.json");
-            }
-        }
-        PathBuf::from("moyu_config.json")
+        exe_dir().join(CONFIG_FILE)
     }
 
+    /// 旧版本（项目曾名为 novel-moyu）留下的配置文件名，仅用于兼容读取
+    fn legacy_config_path() -> PathBuf {
+        exe_dir().join(LEGACY_CONFIG_FILE)
+    }
+
+    /// 优先读新配置，读不到再回退到旧文件名，避免老用户丢进度
     pub fn load() -> Self {
-        std::fs::read_to_string(Self::config_path())
-            .ok()
-            .and_then(|s| serde_json::from_str::<Settings>(&s).ok())
+        read_settings(&Self::config_path())
+            .or_else(|| read_settings(&Self::legacy_config_path()))
             .unwrap_or_default()
     }
 
@@ -209,4 +226,41 @@ impl Settings {
             let _ = std::fs::write(Self::config_path(), text);
         }
     }
+}
+
+/// 可执行文件所在目录；取不到时退回当前目录
+fn exe_dir() -> PathBuf {
+    std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(Path::to_path_buf))
+        .unwrap_or_default()
+}
+
+/// 把 `#rrggbb` / `rrggbb` / `#rgb` 解析成颜色，手填底色用
+pub fn parse_hex(s: &str) -> Option<[u8; 3]> {
+    let t = s.trim().trim_start_matches('#').trim();
+    let byte = |i: usize| u8::from_str_radix(&t[i..i + 2], 16).ok();
+
+    match t.len() {
+        6 => Some([byte(0)?, byte(2)?, byte(4)?]),
+        3 => {
+            let one = |i: usize| {
+                let v = u8::from_str_radix(&t[i..i + 1], 16).ok()?;
+                Some(v * 17)
+            };
+            Some([one(0)?, one(1)?, one(2)?])
+        }
+        _ => None,
+    }
+}
+
+/// 颜色转成 `#rrggbb`，显示在输入框里
+pub fn to_hex(c: [u8; 3]) -> String {
+    format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2])
+}
+
+fn read_settings(path: &Path) -> Option<Settings> {
+    std::fs::read_to_string(path)
+        .ok()
+        .and_then(|s| serde_json::from_str::<Settings>(&s).ok())
 }

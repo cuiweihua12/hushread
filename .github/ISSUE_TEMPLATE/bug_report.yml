@@ -33,7 +33,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: novel-moyu version
+      label: hushread version
       description: A release tag, or the commit hash if built from source.
       placeholder: v0.1.0
     validations:

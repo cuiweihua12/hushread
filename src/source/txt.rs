@@ -5,16 +5,23 @@ use std::path::Path;
 use std::sync::LazyLock;
 
 use super::{Book, Chapter};
+use crate::config::DEFAULT_CHAPTER_REGEX;
 
-/// 章节标题识别：第X章 / Chapter N / 【标题】
-static CHAPTER_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(
-        r"(?m)^[\s\u{3000}]*(?:(?:第[0-9零一二三四五六七八九十百千万]{1,20}[章回节卷篇集][^\n]{0,40})|(?:[Cc][Hh][Aa][Pp][Tt][Ee][Rr][ \t]*[0-9]{1,6}[^\n]{0,40})|(?:[【〖\[][^\n]{1,35}[】〗\]]))",
-    )
-    .expect("章节正则编译失败")
-});
+/// 内置默认规则只编译一次
+static DEFAULT_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(DEFAULT_CHAPTER_REGEX).expect("内置默认章节正则必须可编译"));
 
-pub fn load(path: &Path) -> Result<Book> {
+/// 按用户给的正则编译章节匹配规则；传空或 None 就用内置默认规则。
+/// 用户改错了正则不至于打不开书，调用方拿到 Err 后回退默认即可。
+pub fn compile_pattern(pattern: Option<&str>) -> Result<Regex> {
+    match pattern.map(str::trim).filter(|p| !p.is_empty()) {
+        Some(p) => Regex::new(p).with_context(|| format!("章节匹配正则不合法：{p}")),
+        None => Ok(DEFAULT_RE.clone()),
+    }
+}
+
+pub fn load(path: &Path, pattern: Option<&str>) -> Result<Book> {
+    let re = compile_pattern(pattern)?;
     let raw = std::fs::read(path).with_context(|| format!("读取文件失败: {}", path.display()))?;
 
     let (text, encoding) = decode(&raw);
@@ -23,7 +30,7 @@ pub fn load(path: &Path) -> Result<Book> {
         .map(|s| s.to_string_lossy().to_string())
         .unwrap_or_else(|| "未命名".to_string());
 
-    let chapters = split_chapters(&text);
+    let chapters = split_chapters(&text, &re);
     if chapters.is_empty() {
         return Err(anyhow!("文件内容为空"));
     }
@@ -51,12 +58,19 @@ fn decode(raw: &[u8]) -> (String, String) {
     (cow.into_owned(), used.name().to_string())
 }
 
-fn split_chapters(text: &str) -> Vec<Chapter> {
+fn split_chapters(text: &str, re: &Regex) -> Vec<Chapter> {
     let normalized = text.replace("\r\n", "\n").replace('\r', "\n");
 
     let mut heads: Vec<(usize, usize, String)> = Vec::new();
-    for m in CHAPTER_RE.find_iter(&normalized) {
-        let title = m.as_str().trim().to_string();
+    for m in re.find_iter(&normalized) {
+        // 标题只取匹配行的首行，避免多行匹配把正文一起吃进标题
+        let title = m
+            .as_str()
+            .lines()
+            .next()
+            .unwrap_or_default()
+            .trim()
+            .to_string();
         if title.is_empty() {
             continue;
         }
@@ -97,4 +111,49 @@ fn split_chapters(text: &str) -> Vec<Chapter> {
     }
 
     chapters
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 默认规则要能认出「第X章 章节名」独占一行的写法
+    #[test]
+    fn splits_default_style() {
+        let text = "第一章 雾港的清晨\n海雾还没散。\n\n第一百六十一章 江湖轰动！阎王聚会？（二合一！）\n他来了。\n";
+        let re = compile_pattern(None).unwrap();
+        let chapters = split_chapters(text, &re);
+        assert_eq!(chapters.len(), 2);
+        assert_eq!(chapters[0].title, "第一章 雾港的清晨");
+        assert_eq!(
+            chapters[1].title,
+            "第一百六十一章 江湖轰动！阎王聚会？（二合一！）"
+        );
+        assert!(chapters[1].body.contains("他来了。"));
+    }
+
+    /// 用户自定义规则要能生效
+    #[test]
+    fn splits_custom_style() {
+        let text = "== 开端 ==\n一\n== 转折 ==\n二\n";
+        let re = compile_pattern(Some(r"(?m)^==\s*[^=\n]{1,20}\s*==$")).unwrap();
+        let chapters = split_chapters(text, &re);
+        assert_eq!(chapters.len(), 2);
+        assert_eq!(chapters[0].title, "== 开端 ==");
+    }
+
+    /// 非法正则要报错，而不是 panic
+    #[test]
+    fn rejects_bad_pattern() {
+        assert!(compile_pattern(Some("(?m)^([^")).is_err());
+    }
+
+    #[test]
+    fn hex_roundtrip() {
+        use crate::config::{parse_hex, to_hex};
+        assert_eq!(parse_hex("#1a1c22"), Some([26, 28, 34]));
+        assert_eq!(parse_hex("1A1C22"), Some([26, 28, 34]));
+        assert_eq!(to_hex([26, 28, 34]), "#1a1c22");
+        assert_eq!(parse_hex("nope"), None);
+    }
 }

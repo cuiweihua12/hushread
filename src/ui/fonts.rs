@@ -26,7 +26,7 @@ const KEY: &str = "cjk";
 pub fn install_cjk_fonts(ctx: &egui::Context) {
     let Some(bytes) = load_first() else {
         // 一个都没找到时不阻断启动，界面仍能显示英文
-        eprintln!("[novel-moyu] 未找到系统中文字体，正文可能显示为方框");
+        eprintln!("[hushread] 未找到系统中文字体，正文可能显示为方框");
         return;
     };
 

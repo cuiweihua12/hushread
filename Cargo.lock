@@ -1413,6 +1413,22 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
+name = "hushread"
+version = "0.3.0"
+dependencies = [
+ "anyhow",
+ "eframe",
+ "egui",
+ "encoding_rs",
+ "global-hotkey",
+ "regex",
+ "serde",
+ "serde_json",
+ "windows 0.58.0",
+ "x11rb",
+]
+
+[[package]]
 name = "icu_collections"
 version = "2.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1885,21 +1901,6 @@ name = "nohash-hasher"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2bf50223579dc7cdcfb3bfcacf7069ff68243f8c363f62ffa99cf000a6b9c451"
-
-[[package]]
-name = "novel-moyu"
-version = "0.2.0"
-dependencies = [
- "anyhow",
- "eframe",
- "egui",
- "encoding_rs",
- "global-hotkey",
- "regex",
- "serde",
- "serde_json",
- "windows 0.58.0",
-]
 
 [[package]]
 name = "num-traits"

@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-23
+
+### Added
+
+- 项目更名：`novel-moyu` → `hushread`；配置文件名改为 `hushread_config.json`，
+  仍可回读旧的 `moyu_config.json`，老用户不丢进度。
+- `WASD` 快捷键：`W`/`S` 滚动正文，`A`/`D` 切换章节，与方向键、`PageUp`/`PageDown` 等效。
+- 章节跳转：侧栏「设置」里可按章号跳转，或按章节名关键词搜索跳转。
+- 章节匹配规则可配置：内置默认规则匹配「第X章 章节名」独占一行的写法
+  （如「第一百六十一章 江湖轰动！阎王聚会？（二合一！）」），另提供第X节 / 第X回、
+  `Chapter N`、数字编号、【标题】等预设，也可手写正则；非法正则会被拒绝且不影响原规则。
+- 正文底色自定义：可手填 `#rrggbb` 色值，或用内置吸管直接吸取屏幕上任意位置的颜色
+  （Windows 用 GDI 取像素，Linux 走 X11，Wayland 下回退为手填）。
+
+### Changed
+
+- 侧栏由「目录 / 书架」两页扩展为「目录 / 书架 / 设置」三页。
+- 输入框聚焦时不再响应 `W`/`A`/`S`/`D` 与 `Tab`，避免在设置里打字时误翻页。
+- 状态栏提示更新为 `W/S`、`A/D` 双键位说明。
+
+### Fixed
+
+- 修复 `Pal::resolve`、默认章节正则常量与设置面板动作函数缺失导致整份代码无法编译的问题。
+- 修复 `Settings` 默认值缺少 `custom_bg`、`chapter_regex` 字段导致初始化失败的问题。
+
 ## [0.2.0] - 2026-12-23
 
 ### Added
@@ -47,7 +72,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 阅读进度记忆：按书保存章号与滚动偏移，退出或重启后接着读。
 - 外观可调：字号、行距、前景色、底色与不透明度均写入配置文件。
 - 开书方式：命令行参数指定 `.txt`、拖拽文件进窗口，或放入 `books/` 目录后在面板中切换。
-- 绿色免安装：配置写在可执行文件同目录的 `moyu_config.json`，release 构建不带控制台窗口。
+- 绿色免安装：配置写在可执行文件同目录的 `hushread_config.json`，release 构建不带控制台窗口。
 
 ### Known limitations
 
@@ -55,6 +80,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 任务栏隐身仅在 Windows 生效；Linux / macOS 的隐身效果受系统透明合成器影响。
 - 托盘图标与开机自启尚未实现。
 
-[Unreleased]: https://github.com/cuiweihua12/novel-moyu/compare/v0.2.0...HEAD
-[0.2.0]: https://github.com/cuiweihua12/novel-moyu/releases/tag/v0.2.0
-[0.1.0]: https://github.com/cuiweihua12/novel-moyu/releases/tag/v0.1.0
+[Unreleased]: https://github.com/cuiweihua12/hushread/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/cuiweihua12/hushread/releases/tag/v0.3.0
+[0.2.0]: https://github.com/cuiweihua12/hushread/releases/tag/v0.2.0
+[0.1.0]: https://github.com/cuiweihua12/hushread/releases/tag/v0.1.0

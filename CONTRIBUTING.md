@@ -1,4 +1,4 @@
-# Contributing to novel-moyu
+# Contributing to hushread
 
 Thanks for taking the time to contribute! This document explains how to set up the
 project locally, what the coding conventions are, and how to get a change merged.

@@ -35,15 +35,15 @@ impl Hotkeys {
         let quit = HotKey::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyQ);
 
         if manager.register(toggle).is_err() {
-            eprintln!("[novel-moyu] 老板键 Ctrl+Alt+H 注册失败（可能被别的软件占用）");
+            eprintln!("[hushread] 老板键 Ctrl+Alt+H 注册失败（可能被别的软件占用）");
             return None;
         }
         // 备选老板键，注册失败不影响主键
         if let Err(e) = manager.register(toggle_alt) {
-            eprintln!("[novel-moyu] 备选老板键 Alt+` 注册失败: {e}");
+            eprintln!("[hushread] 备选老板键 Alt+` 注册失败: {e}");
         }
         if let Err(e) = manager.register(quit) {
-            eprintln!("[novel-moyu] 退出键 Ctrl+Alt+Q 注册失败: {e}");
+            eprintln!("[hushread] 退出键 Ctrl+Alt+Q 注册失败: {e}");
         }
 
         let queue: Arc<Mutex<Vec<HotkeyAction>>> = Arc::new(Mutex::new(Vec::new()));
