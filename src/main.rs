@@ -27,8 +27,8 @@ fn main() -> eframe::Result<()> {
             .with_always_on_top()
             .with_resizable(true)
             .with_inner_size([settings.window_w, settings.window_h])
-            .with_min_inner_size([300.0, 140.0])
-            .with_position([160.0, 120.0]),
+            .with_min_inner_size([320.0, 180.0])
+            .with_position([settings.window_x, settings.window_y]),
         ..Default::default()
     };
 

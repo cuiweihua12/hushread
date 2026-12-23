@@ -45,23 +45,43 @@ impl Reader {
         }
     }
 
+    /// 跳到指定章节，返回是否真的换了章。
+    pub fn goto(&mut self, book: &Book, index: usize) -> bool {
+        let n = book.chapters.len();
+        if n == 0 {
+            return false;
+        }
+        let idx = index.min(n - 1);
+        if idx == self.chapter {
+            // 同一章再点一次：把滚动拉回顶部，等于"重读本章"
+            self.scroll = 0.0;
+            return true;
+        }
+        self.chapter = idx;
+        self.scroll = 0.0;
+        self.built_chapter = None;
+        true
+    }
+
+    /// 相对翻章
+    pub fn jump(&mut self, book: &Book, delta: isize) -> bool {
+        let n = book.chapters.len();
+        if n == 0 {
+            return false;
+        }
+        let target = (self.chapter as isize + delta).clamp(0, n as isize - 1) as usize;
+        self.goto(book, target)
+    }
+
     pub fn next_chapter(&mut self, book: &Book) {
-        if self.chapter + 1 < book.chapters.len() {
-            self.chapter += 1;
-            self.scroll = 0.0;
-            self.built_chapter = None; // 触发重建
-        }
+        self.jump(book, 1);
     }
 
-    pub fn prev_chapter(&mut self) {
-        if self.chapter > 0 {
-            self.chapter -= 1;
-            self.scroll = 0.0;
-            self.built_chapter = None;
-        }
+    pub fn prev_chapter(&mut self, book: &Book) {
+        self.jump(book, -1);
     }
 
-    /// 当前章节标题，供工具栏显示（伪装形态下也能一眼知道读到哪）
+    /// 当前章节标题
     pub fn current_title<'a>(&self, book: &'a Book) -> &'a str {
         book.chapters
             .get(self.chapter)
