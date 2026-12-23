@@ -5,10 +5,11 @@ use std::path::PathBuf;
 pub const WINDOW_TITLE: &str = "untitled - notepad";
 
 /// 正文伪装形态
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum Disguise {
     /// 纯正文
+    #[default]
     None,
     /// 每行前面加 `// `，冒充源码行注释
     LineComment,
@@ -16,12 +17,6 @@ pub enum Disguise {
     BlockComment,
     /// 每行前面加时间戳与日志级别，冒充编译日志
     LogStream,
-}
-
-impl Default for Disguise {
-    fn default() -> Self {
-        Disguise::None
-    }
 }
 
 impl Disguise {
@@ -49,21 +44,16 @@ impl Disguise {
 }
 
 /// 阅读配色主题
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum Theme {
     /// 深色，默认
+    #[default]
     Dark,
     /// 浅色，像文档
     Light,
     /// 护眼米黄
     Sepia,
-}
-
-impl Default for Theme {
-    fn default() -> Self {
-        Theme::Dark
-    }
 }
 
 impl Theme {
