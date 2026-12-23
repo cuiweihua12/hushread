@@ -1,0 +1,44 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod app;
+mod config;
+mod hotkey;
+mod platform;
+mod reader;
+mod source;
+mod ui;
+
+use eframe::egui;
+
+fn main() -> eframe::Result<()> {
+    let mut settings = config::Settings::load();
+    // 支持 `novel-moyu.exe D:\book\海边旧事.txt` 直接开书
+    if let Some(path) = app::book_from_args() {
+        settings.last_book = Some(path);
+        settings.chapter_index = 0;
+        settings.scroll_offset = 0.0;
+    }
+
+    let options = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default()
+            .with_title(config::WINDOW_TITLE)
+            .with_decorations(false)
+            .with_transparent(true)
+            .with_always_on_top()
+            .with_resizable(true)
+            .with_inner_size([settings.window_w, settings.window_h])
+            .with_min_inner_size([300.0, 140.0])
+            .with_position([160.0, 120.0]),
+        ..Default::default()
+    };
+
+    eframe::run_native(
+        config::WINDOW_TITLE,
+        options,
+        Box::new(move |cc| {
+            ui::fonts::install_cjk_fonts(&cc.egui_ctx);
+            platform::after_window_created();
+            Ok(Box::new(app::MoyuApp::new(cc, settings)) as Box<dyn eframe::App>)
+        }),
+    )
+}
