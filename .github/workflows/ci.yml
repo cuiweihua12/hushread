@@ -16,10 +16,16 @@ jobs:
   build:
     name: Build & package (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    # macOS 运行器可能被平台取消；标为可选，避免单个平台缺席把 CI 判红
+    continue-on-error: ${{ matrix.optional == true }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        include:
+          - os: ubuntu-latest
+          - os: windows-latest
+          - os: macos-latest
+            optional: true
     steps:
       - uses: actions/checkout@v4
 
