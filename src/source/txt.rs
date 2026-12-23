@@ -15,8 +15,7 @@ static CHAPTER_RE: LazyLock<Regex> = LazyLock::new(|| {
 });
 
 pub fn load(path: &Path) -> Result<Book> {
-    let raw = std::fs::read(path)
-        .with_context(|| format!("读取文件失败: {}", path.display()))?;
+    let raw = std::fs::read(path).with_context(|| format!("读取文件失败: {}", path.display()))?;
 
     let (text, encoding) = decode(&raw);
     let title = path

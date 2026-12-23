@@ -80,7 +80,11 @@ impl MoyuApp {
         // 打一行日志，方便确认老板键 / 自动隐匿是否真的生效
         eprintln!(
             "[novel-moyu] 窗口已{}",
-            if v { "唤出" } else { "隐藏（再按 Ctrl+Alt+H 唤回）" }
+            if v {
+                "唤出"
+            } else {
+                "隐藏（再按 Ctrl+Alt+H 唤回）"
+            }
         );
         if v {
             ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
@@ -354,27 +358,22 @@ impl eframe::App for MoyuApp {
             .fill(fill)
             .inner_margin(egui::Margin::same(8));
 
-        egui::CentralPanel::default()
-            .frame(frame)
-            .show(ui, |ui| {
-                if self.settings.show_toolbar && self.toolbar_open {
-                    self.draw_toolbar(ui);
-                    ui.add_space(4.0);
-                }
-                self.draw_body(ui);
-            });
+        egui::CentralPanel::default().frame(frame).show(ui, |ui| {
+            if self.settings.show_toolbar && self.toolbar_open {
+                self.draw_toolbar(ui);
+                ui.add_space(4.0);
+            }
+            self.draw_body(ui);
+        });
     }
 }
 
 /// 打开启动参数里给的 txt，方便 `novel-moyu.exe D:\book\1.txt` 这样直接开书
 pub fn book_from_args() -> Option<PathBuf> {
-    std::env::args()
-        .skip(1)
-        .map(PathBuf::from)
-        .find(|p| {
-            matches!(
-                p.extension().and_then(|e| e.to_str()),
-                Some("txt") | Some("epub")
-            ) && Path::new(p).is_file()
-        })
+    std::env::args().skip(1).map(PathBuf::from).find(|p| {
+        matches!(
+            p.extension().and_then(|e| e.to_str()),
+            Some("txt") | Some("epub")
+        ) && Path::new(p).is_file()
+    })
 }

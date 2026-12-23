@@ -15,10 +15,7 @@ pub fn disguise_lines(body: &str, mode: Disguise) -> Vec<String> {
     let raw: Vec<&str> = body.lines().collect();
 
     match mode {
-        Disguise::None => raw
-            .iter()
-            .map(|s| s.trim_start().to_string())
-            .collect(),
+        Disguise::None => raw.iter().map(|s| s.trim_start().to_string()).collect(),
 
         Disguise::LineComment => raw
             .iter()
