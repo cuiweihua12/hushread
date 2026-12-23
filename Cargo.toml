@@ -6,7 +6,7 @@ description = "Stealth floating novel reader that hides on the desktop"
 
 [dependencies]
 eframe = "0.36"
-egui = "0.36"
+egui = "0.38"
 anyhow = "1"
 encoding_rs = "0.8"
 regex = "1"
