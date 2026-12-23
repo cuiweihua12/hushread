@@ -33,7 +33,7 @@ pub fn screen_color(x: i32, y: i32) -> Option<[u8; 3]> {
         let color = GetPixel(hdc, x, y);
         let _ = ReleaseDC(None, hdc);
 
-        if color == CLR_INVALID {
+        if color.0 == CLR_INVALID {
             return None;
         }
         // COLORREF 的字节序是 0x00BBGGRR
