@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - 修复 `Pal::resolve`、默认章节正则常量与设置面板动作函数缺失导致整份代码无法编译的问题。
 - 修复 `Settings` 默认值缺少 `custom_bg`、`chapter_regex` 字段导致初始化失败的问题。
+- 修复 Windows 吸管取色的类型错误：`GetPixel` 返回 `COLORREF`，不能直接与 `u32` 的
+  `CLR_INVALID` 比较；该代码只在 Windows 目标下编译，Linux 本地构建与 Clippy 均无法发现。
 
 ## [0.2.0] - 2026-12-23
 
