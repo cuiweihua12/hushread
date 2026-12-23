@@ -166,11 +166,7 @@ impl MoyuApp {
         if let Some(b) = self.book.as_ref() {
             if self.reader.goto(b, index) {
                 self.pending_offset = Some(0.0);
-                self.status = format!(
-                    "跳到第 {}/{} 章",
-                    self.reader.chapter + 1,
-                    b.chapters.len()
-                );
+                self.status = format!("跳到第 {}/{} 章", self.reader.chapter + 1, b.chapters.len());
             }
         }
     }
@@ -237,36 +233,24 @@ impl MoyuApp {
     }
 
     fn handle_keys(&mut self, ctx: &egui::Context) {
-        let (
-            prev,
-            next,
-            up,
-            down,
-            esc,
-            f6,
-            f7,
-            tab,
-            bigger,
-            smaller,
-            home,
-            theme,
-        ) = ctx.input(|i| {
-            let ctrl = i.modifiers.ctrl;
-            (
-                i.key_pressed(egui::Key::ArrowLeft) || i.key_pressed(egui::Key::PageUp),
-                i.key_pressed(egui::Key::ArrowRight) || i.key_pressed(egui::Key::PageDown),
-                i.key_pressed(egui::Key::ArrowUp),
-                i.key_pressed(egui::Key::ArrowDown),
-                i.key_pressed(egui::Key::Escape),
-                i.key_pressed(egui::Key::F6),
-                i.key_pressed(egui::Key::F7),
-                i.key_pressed(egui::Key::Tab) || (ctrl && i.key_pressed(egui::Key::L)),
-                ctrl && (i.key_pressed(egui::Key::Equals) || i.key_pressed(egui::Key::Plus)),
-                ctrl && i.key_pressed(egui::Key::Minus),
-                i.key_pressed(egui::Key::Home),
-                ctrl && i.key_pressed(egui::Key::T),
-            )
-        });
+        let (prev, next, up, down, esc, f6, f7, tab, bigger, smaller, home, theme) =
+            ctx.input(|i| {
+                let ctrl = i.modifiers.ctrl;
+                (
+                    i.key_pressed(egui::Key::ArrowLeft) || i.key_pressed(egui::Key::PageUp),
+                    i.key_pressed(egui::Key::ArrowRight) || i.key_pressed(egui::Key::PageDown),
+                    i.key_pressed(egui::Key::ArrowUp),
+                    i.key_pressed(egui::Key::ArrowDown),
+                    i.key_pressed(egui::Key::Escape),
+                    i.key_pressed(egui::Key::F6),
+                    i.key_pressed(egui::Key::F7),
+                    i.key_pressed(egui::Key::Tab) || (ctrl && i.key_pressed(egui::Key::L)),
+                    ctrl && (i.key_pressed(egui::Key::Equals) || i.key_pressed(egui::Key::Plus)),
+                    ctrl && i.key_pressed(egui::Key::Minus),
+                    i.key_pressed(egui::Key::Home),
+                    ctrl && i.key_pressed(egui::Key::T),
+                )
+            });
 
         if esc {
             self.set_visible(ctx, false);
@@ -371,16 +355,18 @@ impl MoyuApp {
                 }
                 None => "untitled".to_string(),
             };
-            ui.painter().with_clip_rect(egui::Rect::from_min_max(
-                egui::pos2(rect.left() + 24.0, rect.top()),
-                egui::pos2(rect.right() - 6.0, rect.bottom()),
-            )).text(
-                egui::pos2(rect.left() + 24.0, rect.center().y),
-                egui::Align2::LEFT_CENTER,
-                text,
-                egui::FontId::proportional(12.0),
-                ui::rgb(pal.dim),
-            );
+            ui.painter()
+                .with_clip_rect(egui::Rect::from_min_max(
+                    egui::pos2(rect.left() + 24.0, rect.top()),
+                    egui::pos2(rect.right() - 6.0, rect.bottom()),
+                ))
+                .text(
+                    egui::pos2(rect.left() + 24.0, rect.center().y),
+                    egui::Align2::LEFT_CENTER,
+                    text,
+                    egui::FontId::proportional(12.0),
+                    ui::rgb(pal.dim),
+                );
 
             // ---- 按钮 ----
             if ui::icon_button(ui, pal, Icon::List, BTN)
@@ -446,7 +432,10 @@ impl MoyuApp {
         let (progress, pct) = match self.book.as_ref() {
             Some(b) => {
                 let (i, n) = self.reader.progress(b);
-                (format!("{i}/{n} 章"), (i as f32 / n.max(1) as f32 * 100.0) as i32)
+                (
+                    format!("{i}/{n} 章"),
+                    (i as f32 / n.max(1) as f32 * 100.0) as i32,
+                )
             }
             None => ("—".to_string(), 0),
         };
@@ -455,20 +444,14 @@ impl MoyuApp {
             ui.spacing_mut().item_spacing.x = 8.0;
             // 进度条
             let (rect, _) = ui.allocate_exact_size(egui::vec2(72.0, 4.0), egui::Sense::hover());
-            ui.painter().rect_filled(
-                rect,
-                egui::CornerRadius::same(2),
-                ui::rgba(pal.line, 180),
-            );
+            ui.painter()
+                .rect_filled(rect, egui::CornerRadius::same(2), ui::rgba(pal.line, 180));
             let filled = egui::Rect::from_min_size(
                 rect.min,
                 egui::vec2(rect.width() * pct as f32 / 100.0, rect.height()),
             );
-            ui.painter().rect_filled(
-                filled,
-                egui::CornerRadius::same(2),
-                ui::rgb(pal.accent),
-            );
+            ui.painter()
+                .rect_filled(filled, egui::CornerRadius::same(2), ui::rgb(pal.accent));
 
             ui.label(
                 egui::RichText::new(format!("{progress}  {pct}%"))
@@ -496,16 +479,14 @@ impl MoyuApp {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
             let w = (ui.available_width() - 4.0) / 2.0;
-            let (r1, resp1) =
-                ui.allocate_exact_size(egui::vec2(w, 20.0), egui::Sense::click());
-            let (r2, resp2) =
-                ui.allocate_exact_size(egui::vec2(w, 20.0), egui::Sense::click());
+            let (r1, resp1) = ui.allocate_exact_size(egui::vec2(w, 20.0), egui::Sense::click());
+            let (r2, resp2) = ui.allocate_exact_size(egui::vec2(w, 20.0), egui::Sense::click());
 
             let tab = |ui: &egui::Ui,
-                           rect: egui::Rect,
-                           resp: &egui::Response,
-                           text: &str,
-                           active: bool| {
+                       rect: egui::Rect,
+                       resp: &egui::Response,
+                       text: &str,
+                       active: bool| {
                 if active || resp.hovered() {
                     ui.painter().rect_filled(
                         rect.shrink(1.0),
@@ -525,20 +506,8 @@ impl MoyuApp {
                     },
                 );
             };
-            tab(
-                ui,
-                r1,
-                &resp1,
-                "目录",
-                self.list_tab == ListTab::Chapters,
-            );
-            tab(
-                ui,
-                r2,
-                &resp2,
-                "书架",
-                self.list_tab == ListTab::Shelf,
-            );
+            tab(ui, r1, &resp1, "目录", self.list_tab == ListTab::Chapters);
+            tab(ui, r2, &resp2, "书架", self.list_tab == ListTab::Shelf);
             if resp1.clicked() {
                 self.list_tab = ListTab::Chapters;
             }
@@ -785,10 +754,7 @@ impl MoyuApp {
             let d = 4.0 + k as f32 * 4.0;
             let a = corner.right_bottom() - egui::vec2(d, 2.0);
             let b = corner.right_bottom() - egui::vec2(2.0, d);
-            p.line_segment(
-                [a, b],
-                egui::Stroke::new(1.0, ui::rgba(pal.dim, 110)),
-            );
+            p.line_segment([a, b], egui::Stroke::new(1.0, ui::rgba(pal.dim, 110)));
         }
     }
 }
@@ -837,8 +803,7 @@ impl eframe::App for MoyuApp {
             ui.set_clip_rect(ui.max_rect());
 
             if show_chrome {
-                let bar = egui::Frame::NONE
-                    .inner_margin(egui::Margin::symmetric(6, 3));
+                let bar = egui::Frame::NONE.inner_margin(egui::Margin::symmetric(6, 3));
                 egui::Panel::top("titlebar")
                     .frame(bar)
                     .show_separator_line(false)
@@ -849,8 +814,7 @@ impl eframe::App for MoyuApp {
             }
 
             if show_chrome {
-                let bar = egui::Frame::NONE
-                    .inner_margin(egui::Margin::symmetric(8, 3));
+                let bar = egui::Frame::NONE.inner_margin(egui::Margin::symmetric(8, 3));
                 egui::Panel::bottom("statusbar")
                     .frame(bar)
                     .show_separator_line(false)
@@ -874,13 +838,10 @@ impl eframe::App for MoyuApp {
                     });
             }
 
-            let body = egui::Frame::NONE
-                .inner_margin(egui::Margin::symmetric(12, 8));
-            egui::CentralPanel::default()
-                .frame(body)
-                .show(ui, |ui| {
-                    self.draw_body(ui, &pal);
-                });
+            let body = egui::Frame::NONE.inner_margin(egui::Margin::symmetric(12, 8));
+            egui::CentralPanel::default().frame(body).show(ui, |ui| {
+                self.draw_body(ui, &pal);
+            });
 
             self.draw_resize_corner(ui, &pal);
         });

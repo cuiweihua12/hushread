@@ -84,7 +84,13 @@ pub enum Icon {
 }
 
 /// 在给定矩形内画一个线性图标
-pub fn draw_icon(painter: &egui::Painter, rect: egui::Rect, icon: Icon, color: egui::Color32, w: f32) {
+pub fn draw_icon(
+    painter: &egui::Painter,
+    rect: egui::Rect,
+    icon: Icon,
+    color: egui::Color32,
+    w: f32,
+) {
     let stroke = egui::Stroke::new(w, color);
     let c = rect.center();
     let s = rect.width().min(rect.height()) * 0.5;
@@ -106,10 +112,7 @@ pub fn draw_icon(painter: &egui::Painter, rect: egui::Rect, icon: Icon, color: e
         Icon::List => {
             for dy in [-1.0f32, 0.0, 1.0] {
                 let y = c.y + dy * s * 0.58;
-                painter.line_segment(
-                    [egui::pos2(c.x - s, y), egui::pos2(c.x + s, y)],
-                    stroke,
-                );
+                painter.line_segment([egui::pos2(c.x - s, y), egui::pos2(c.x + s, y)], stroke);
             }
         }
         Icon::ChevronLeft => {
@@ -118,11 +121,7 @@ pub fn draw_icon(painter: &egui::Painter, rect: egui::Rect, icon: Icon, color: e
                 egui::pos2(c.x + s * 0.5, c.y + s * 0.85),
                 egui::pos2(c.x - s * 0.7, c.y),
             ];
-            painter.add(egui::Shape::convex_polygon(
-                pts,
-                color,
-                egui::Stroke::NONE,
-            ));
+            painter.add(egui::Shape::convex_polygon(pts, color, egui::Stroke::NONE));
         }
         Icon::ChevronRight => {
             let pts = vec![
@@ -130,32 +129,25 @@ pub fn draw_icon(painter: &egui::Painter, rect: egui::Rect, icon: Icon, color: e
                 egui::pos2(c.x - s * 0.5, c.y + s * 0.85),
                 egui::pos2(c.x + s * 0.7, c.y),
             ];
-            painter.add(egui::Shape::convex_polygon(
-                pts,
-                color,
-                egui::Stroke::NONE,
-            ));
+            painter.add(egui::Shape::convex_polygon(pts, color, egui::Stroke::NONE));
         }
         Icon::Minus => {
             painter.line_segment(
-                [egui::pos2(c.x - s * 0.8, c.y), egui::pos2(c.x + s * 0.8, c.y)],
+                [
+                    egui::pos2(c.x - s * 0.8, c.y),
+                    egui::pos2(c.x + s * 0.8, c.y),
+                ],
                 stroke,
             );
         }
         Icon::Close => {
             let d = s * 0.75;
             painter.line_segment(
-                [
-                    egui::pos2(c.x - d, c.y - d),
-                    egui::pos2(c.x + d, c.y + d),
-                ],
+                [egui::pos2(c.x - d, c.y - d), egui::pos2(c.x + d, c.y + d)],
                 stroke,
             );
             painter.line_segment(
-                [
-                    egui::pos2(c.x + d, c.y - d),
-                    egui::pos2(c.x - d, c.y + d),
-                ],
+                [egui::pos2(c.x + d, c.y - d), egui::pos2(c.x - d, c.y + d)],
                 stroke,
             );
         }
@@ -185,11 +177,14 @@ pub fn icon_button(ui: &mut egui::Ui, pal: &Pal, icon: Icon, size: f32) -> egui:
 }
 
 /// 文字型小按钮（字号、主题、形态这几个不适合画图标）
-pub fn text_button(ui: &mut egui::Ui, pal: &Pal, text: &str, width: f32, size: f32) -> egui::Response {
-    let (rect, resp) = ui.allocate_exact_size(
-        egui::vec2(width, size),
-        egui::Sense::click(),
-    );
+pub fn text_button(
+    ui: &mut egui::Ui,
+    pal: &Pal,
+    text: &str,
+    width: f32,
+    size: f32,
+) -> egui::Response {
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(width, size), egui::Sense::click());
     if resp.hovered() {
         ui.painter().rect_filled(
             rect.shrink(1.0),
