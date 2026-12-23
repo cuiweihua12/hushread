@@ -16,7 +16,10 @@ jobs:
   build:
     name: Build & package (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    # macOS 运行器可能被平台取消；标为可选，避免单个平台缺席把 CI 判红
+    # macOS 运行器在免费额度下排队过久会被平台直接取消，结论是 cancelled 而非 failure，
+    # continue-on-error 兜不住。因此推送时只跑 Linux/Windows，macOS 由手动触发或
+    # Release 流水线验证（那里已做容错）。
+    if: ${{ matrix.optional != true || github.event_name == 'workflow_dispatch' }}
     continue-on-error: ${{ matrix.optional == true }}
     strategy:
       fail-fast: false
