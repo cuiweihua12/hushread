@@ -389,6 +389,18 @@ impl MoyuApp {
             {
                 self.list_open = !self.list_open;
             }
+            if ui::icon_button(ui, pal, Icon::ChevronLeft, BTN)
+                .on_hover_text("上一章（左方向键）")
+                .clicked()
+            {
+                self.jump_chapter(-1);
+            }
+            if ui::icon_button(ui, pal, Icon::ChevronRight, BTN)
+                .on_hover_text("下一章（右方向键）")
+                .clicked()
+            {
+                self.jump_chapter(1);
+            }
             if ui::text_button(ui, pal, "A-", BTN, BTN)
                 .on_hover_text("缩小字号（Ctrl+-）")
                 .clicked()
@@ -465,7 +477,7 @@ impl MoyuApp {
             );
 
             let hint = if self.status.is_empty() {
-                "↑↓滚动  ←→换章  Tab目录  F6沉浸".to_string()
+                "上下键滚动  左右键换章  Tab 目录  F6 沉浸".to_string()
             } else {
                 self.status.clone()
             };
@@ -821,7 +833,7 @@ impl eframe::App for MoyuApp {
             .corner_radius(egui::CornerRadius::same(12))
             .inner_margin(egui::Margin::same(0));
 
-        egui::CentralPanel::default().frame(outer).show_inside(ui, |ui| {
+        egui::CentralPanel::default().frame(outer).show(ui, |ui| {
             ui.set_clip_rect(ui.max_rect());
 
             if show_chrome {
@@ -839,10 +851,11 @@ impl eframe::App for MoyuApp {
             if show_chrome {
                 let bar = egui::Frame::NONE
                     .inner_margin(egui::Margin::symmetric(8, 3));
-                egui::TopBottomPanel::bottom("statusbar")
+                egui::Panel::bottom("statusbar")
                     .frame(bar)
-                    .exact_height(STATUSBAR_H)
-                    .show_inside(ui, |ui| {
+                    .show_separator_line(false)
+                    .exact_size(STATUSBAR_H)
+                    .show(ui, |ui| {
                         self.draw_statusbar(ui, &pal);
                     });
             }
@@ -851,11 +864,12 @@ impl eframe::App for MoyuApp {
                 let panel = egui::Frame::NONE
                     .fill(ui::rgba(pal.bg, 60))
                     .inner_margin(egui::Margin::symmetric(6, 6));
-                egui::SidePanel::left("chapter_list")
+                egui::Panel::left("chapter_list")
                     .resizable(false)
                     .frame(panel)
-                    .exact_width(self.settings.list_width)
-                    .show_inside(ui, |ui| {
+                    .show_separator_line(false)
+                    .exact_size(self.settings.list_width)
+                    .show(ui, |ui| {
                         self.draw_chapter_list(ui, &pal);
                     });
             }
@@ -864,7 +878,7 @@ impl eframe::App for MoyuApp {
                 .inner_margin(egui::Margin::symmetric(12, 8));
             egui::CentralPanel::default()
                 .frame(body)
-                .show_inside(ui, |ui| {
+                .show(ui, |ui| {
                     self.draw_body(ui, &pal);
                 });
 

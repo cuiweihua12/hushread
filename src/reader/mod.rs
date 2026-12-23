@@ -73,15 +73,6 @@ impl Reader {
         self.goto(book, target)
     }
 
-    pub fn next_chapter(&mut self, book: &Book) {
-        self.jump(book, 1);
-    }
-
-    pub fn prev_chapter(&mut self, book: &Book) {
-        self.jump(book, -1);
-    }
-
-    /// 当前章节标题
     pub fn current_title<'a>(&self, book: &'a Book) -> &'a str {
         book.chapters
             .get(self.chapter)

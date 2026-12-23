@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
+### Added
+
+- 窗口拖动与缩放：顶栏空白处按住即可移动窗口，右下角按住可改大小，位置与尺寸写回配置。
+- 章节目录面板：`Tab` / `Ctrl+L` 呼出，点击任意一章直接跳转；左侧可在「目录 / 书架」
+  之间切换，并从 `books/` 目录挑书。
+- 界面重做：圆角悬浮卡片、极简顶栏、底部状态栏（进度条 + 章节进度 + 快捷键提示）。
+- 自绘图标：箭头、目录、拖动把手、关闭全部用 `egui::Painter` 画线，不再依赖符号字体。
+- 三套配色主题：深色 / 浅色 / 护眼，`Ctrl+T` 或顶栏「色」循环切换。
+- 沉浸模式 `F6`：隐藏顶栏与状态栏只留正文，鼠标移到窗口顶部临时唤出工具栏。
+
+### Changed
+
+- 键盘操作重排：`←` `→` 换章、`↑` `↓` 滚动、`Home` 回到本章开头、
+  `Ctrl+=` / `Ctrl+-` 调整字号。
+- 新增备选老板键 `` Alt+` ``，与 `Ctrl+Alt+H` 同时可用。
+- 配色改由主题统一驱动，配置项不再单独保存前景色与底色。
+
+### Fixed
+
+- 修复无边框窗口无法移动的问题。
+- 修复状态栏提示里的箭头字符渲染成方块的问题。
+
 ## [0.1.0] - 2026-12-23
 
 ### Added
@@ -31,5 +55,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 任务栏隐身仅在 Windows 生效；Linux / macOS 的隐身效果受系统透明合成器影响。
 - 托盘图标与开机自启尚未实现。
 
-[Unreleased]: https://github.com/cuiweihua12/novel-moyu/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/cuiweihua12/novel-moyu/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/cuiweihua12/novel-moyu/releases/tag/v0.2.0
 [0.1.0]: https://github.com/cuiweihua12/novel-moyu/releases/tag/v0.1.0
