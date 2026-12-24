@@ -81,7 +81,8 @@ cargo run --release -- books/示例小说.txt              # 启动即开某本�
 ```
 
 也可把 `.txt` 直接**拖进窗口**，或放进 `books/` 目录后在「书架」里挑。配置写在可执行文件
-同目录的 `hushread_config.json`，是绿色免安装风格。
+同目录的 `hushread_config.json`，是绿色免安装风格；删除它即可清空全部阅读记录，详见
+[存储与卸载说明](docs/storage-and-uninstall.md)。
 
 ## 目录结构
 
