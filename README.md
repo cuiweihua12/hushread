@@ -125,6 +125,16 @@ hushread/
   auto-matching works on Windows and on Linux under X11; on Wayland, or when screen pixels
   cannot be read, the current colour is kept.
 
+## Memory
+
+- **Renderer is glow (OpenGL)**: eframe enables the wgpu backend by default, which pulls in
+  Vulkan / DX12 and pipeline caches this tool never needs. Run a release build —
+  `cargo run` (debug) uses noticeably more memory.
+- **One copy of the book text**: chapters reference the whole text by byte range instead of each
+  holding its own string.
+- **The current chapter is laid out in a single pass**: egui is immediate-mode, so a very long
+  chapter raises memory in proportion to its length. Known optimisation point.
+
 ## Roadmap
 
 - Done: TXT reading (UTF-8 / GB18030 / UTF-16), built-in 「第X章 章节名」 default plus

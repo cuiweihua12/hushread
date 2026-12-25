@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **渲染后端由 wgpu 换成 glow(OpenGL)**：eframe 0.36 默认启用的是 wgpu，会连带拉起
+  Vulkan / DX12 及其驱动、管线缓存与命令池，而这个桌面小工具用不上那一层。换掉之后
+  Windows 发行包从约 13.3 MB 降到约 10.4 MB，常驻内存与启动开销同步下降。
+- **整本书只留一份正文**：章节不再各自持有一份字符串，改为在全书文本上记「起止区间」，
+  正文按区间切片取用；UTF-8 解码直接复用读到的缓冲区，共享包装也不再复制整本内容。
+  实测一本 24 MB 的小说，内存增量从文件大小的约 1.7 倍降到约 1.0 倍。
+- **字体图集不再留 CPU 副本**：开启 egui 的 `reduce_texture_memory`，
+  纹理上传 GPU 后释放 CPU 侧的那一份。
+
 ## [0.4.0] - 2026-12-25
 
 ### Added

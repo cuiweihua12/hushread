@@ -30,11 +30,12 @@ impl Reader {
 
     /// 章节或形态变了才重建文本，避免每帧都做字符串拼接。
     pub fn rebuild(&mut self, book: &Book, disguise: Disguise) {
-        let Some(ch) = book.chapters.get(self.chapter) else {
+        if self.chapter >= book.chapters.len() {
             self.lines.clear();
             return;
-        };
-        self.lines = crate::ui::disguise_lines(&ch.body, disguise);
+        }
+        // 正文直接从全书文本上切片，不再为每章各留一份副本
+        self.lines = crate::ui::disguise_lines(book.body(self.chapter), disguise);
         self.built_chapter = Some(self.chapter);
         self.built_disguise = Some(disguise);
     }

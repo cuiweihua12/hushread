@@ -1,11 +1,18 @@
 pub mod txt;
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
+/// 一章。
+///
+/// 正文不再每章各持一份字符串，而是在 `Book::text` 上记一段字节区间 ——
+/// 整本书只留一份正文副本，几十 MB 的长篇能省下一倍以上的内存。
 #[derive(Debug, Clone)]
 pub struct Chapter {
     pub title: String,
-    pub body: String,
+    /// 在 `Book::text` 中的字节范围（两端空白已裁掉）
+    pub start: usize,
+    pub end: usize,
 }
 
 #[derive(Debug, Clone)]
@@ -15,7 +22,27 @@ pub struct Book {
     #[allow(dead_code)]
     pub path: PathBuf,
     pub encoding: String,
+    /// 全书正文（换行已归一化），各章以区间方式引用它。
+    /// 用 `Arc<String>` 而不是 `Arc<str>`：后者从 String 转换时要重新分配并
+    /// 整本复制一遍，几十 MB 的书会白白多出一个峰值。
+    pub text: Arc<String>,
     pub chapters: Vec<Chapter>,
+}
+
+impl Book {
+    /// 取第 index 章的正文切片；越界返回空串。
+    pub fn body(&self, index: usize) -> &str {
+        self.chapters
+            .get(index)
+            .map(|c| &self.text.as_str()[c.start..c.end])
+            .unwrap_or("")
+    }
+
+    /// 取指定章节的正文切片。
+    #[allow(dead_code)]
+    pub fn body_of(&self, chapter: &Chapter) -> &str {
+        &self.text.as_str()[chapter.start..chapter.end]
+    }
 }
 
 /// 用内置默认规则开书

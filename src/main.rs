@@ -21,6 +21,9 @@ fn main() -> eframe::Result<()> {
     }
 
     let options = eframe::NativeOptions {
+        // glow(OpenGL) 后端：不再拉起 wgpu 的 Vulkan/DX12 与管线缓存，
+        // 常驻内存、启动时间和二进制体积都更小
+        renderer: eframe::Renderer::Glow,
         viewport: egui::ViewportBuilder::default()
             .with_title(config::WINDOW_TITLE)
             .with_decorations(false)
