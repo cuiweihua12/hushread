@@ -84,9 +84,18 @@ impl Reader {
         (self.chapter + 1, book.chapters.len())
     }
 
-    /// 落盘用
-    pub fn persist(&self, s: &mut Settings) {
+    /// 落盘用：章节号 + 章内位置。
+    ///
+    /// 位置同时写像素与百分比：百分比是按可滚动高度折算的相对量，
+    /// 换字号 / 行距 / 伪装形态后落点不会漂。
+    /// 内容不足一屏时百分比没有意义（max_scroll 约等于 0），写 None。
+    pub fn persist(&self, s: &mut Settings, max_scroll: f32) {
         s.chapter_index = self.chapter;
         s.scroll_offset = self.scroll;
+        s.scroll_frac = if max_scroll > 1.0 {
+            Some((self.scroll / max_scroll).clamp(0.0, 1.0))
+        } else {
+            None
+        };
     }
 }

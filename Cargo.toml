@@ -1,6 +1,6 @@
 [package]
 name = "hushread"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 description = "Stealth floating novel reader that hides on the desktop"
 
@@ -19,6 +19,7 @@ windows = { version = "0.58", features = [
     "Win32_Foundation",
     "Win32_UI_WindowsAndMessaging",
     "Win32_Graphics_Gdi",
+    "Win32_System_Threading",
 ] }
 
 # 吸管取色：Linux 下直接读 X 根窗口像素

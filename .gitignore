@@ -4,6 +4,8 @@
 
 # 运行后生成的本地配置（每位用户各自持有，不入库）
 hushread_config.json
+hushread_config.json.bak
+hushread_config.json.tmp
 moyu_config.json
 
 # 用户放进来的小说（体积大、版权不明，不入库）

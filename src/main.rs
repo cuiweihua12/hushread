@@ -17,6 +17,7 @@ fn main() -> eframe::Result<()> {
         settings.last_book = Some(path);
         settings.chapter_index = 0;
         settings.scroll_offset = 0.0;
+        settings.scroll_frac = None;
     }
 
     let options = eframe::NativeOptions {

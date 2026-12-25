@@ -33,12 +33,35 @@ impl From<Theme> for Pal {
 }
 
 impl Pal {
-    /// 按当前设置展开调色板：主题给基准色，吸管取来的自定义底色只覆盖面板底色，
-    /// 文字与强调色仍跟着主题走，保证任何底色下正文都看得清。
+    /// 按当前设置展开调色板：有自定义底色（吸管取色或自动匹配来的）时，
+    /// 整块调色板都按这个底色重新推导，保证任何底色下正文都看得清。
     pub fn resolve(s: &Settings) -> Self {
-        let mut p = Pal::from(s.theme);
-        if let Some(bg) = s.custom_bg {
-            p.bg = bg;
+        match s.custom_bg {
+            Some(bg) => Self::adaptive(bg, s.theme),
+            None => Pal::from(s.theme),
+        }
+    }
+
+    /// 底色由吸管或自动匹配决定时，按底色明暗重新推导文字与分隔色。
+    ///
+    /// 只覆盖底色、不调文字色的话，把窗口配成浅色前景时正文会浅到看不见；
+    /// 这里按亮度二分：暗底配浅字，亮底配深字，强调色也跟着二分。
+    pub fn adaptive(bg: [u8; 3], theme: Theme) -> Self {
+        let dark_bg = crate::config::luminance(bg) < 128;
+        let mut p = Pal::from(theme);
+        p.bg = bg;
+        if dark_bg {
+            p.fg = [202, 208, 218];
+            p.dim = [136, 142, 154];
+            p.accent = [110, 168, 254];
+            p.line = crate::config::shift(bg, 26);
+            p.hover = crate::config::shift(bg, 14);
+        } else {
+            p.fg = [44, 46, 52];
+            p.dim = [118, 122, 130];
+            p.accent = [42, 96, 204];
+            p.line = crate::config::shift(bg, -22);
+            p.hover = crate::config::shift(bg, -12);
         }
         p
     }
@@ -62,7 +85,7 @@ pub fn window_fill(pal: &Pal, opacity: f32) -> egui::Color32 {
 pub fn apply_visuals(ctx: &egui::Context, s: &Settings) {
     let pal = Pal::resolve(s);
     // 底色偏暗就用深色控件、偏亮就用浅色控件，吸管取到什么底色都能配
-    let lum = (pal.bg[0] as u32 * 299 + pal.bg[1] as u32 * 587 + pal.bg[2] as u32 * 114) / 1000;
+    let lum = crate::config::luminance(pal.bg);
     let mut v = if lum < 128 {
         egui::Visuals::dark()
     } else {

@@ -25,6 +25,10 @@ const BTN: f32 = 22.0;
 /// 鼠标藏在这个高度以内时，沉浸模式临时把顶栏露出来
 const REVEAL_ZONE: f32 = 12.0;
 
+/// 运行中自动保存的节流间隔：状态一变就标记，最多隔这么久落一次盘。
+/// 这样直接关机 / 断电也只丢最后几秒的进度。
+const AUTOSAVE_INTERVAL: Duration = Duration::from_secs(3);
+
 /// 设置面板里的常用底色：深色系 + 文档色系各备几个
 const BG_SWATCHES: [[u8; 3]; 8] = [
     [26, 28, 34],
@@ -104,6 +108,18 @@ pub struct HushreadApp {
     picked: Option<[u8; 3]>,
     /// 配色 / 底色变了，下一帧重建 egui 视觉样式
     restyle: bool,
+    /// 待恢复的章内百分比（语义化位置），拿到内容高度后换算成像素
+    pending_frac: Option<f32>,
+    /// 正文可滚动高度上限，把像素位置折算成百分比要靠它
+    max_scroll: f32,
+    /// 有还没落盘的状态变化
+    dirty: bool,
+    /// 上次真正落盘的时刻
+    last_save: Option<Instant>,
+    /// 上次落盘时的滚动位置，用来判断正文是否被滚过
+    saved_scroll: f32,
+    /// 启动后的首次配色匹配是否已经做过
+    startup_match_done: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -125,6 +141,15 @@ impl HushreadApp {
         let reader = match &book {
             Some(b) => Reader::from_settings(b, &settings),
             None => Reader::default(),
+        };
+
+        // 位置恢复：优先用章内百分比（语义化位置）；
+        // 老配置只有像素时退回像素路径，升级不丢进度。
+        let pending_frac = settings.scroll_frac.filter(|f| *f > 0.0);
+        let pending_offset = if pending_frac.is_none() && settings.scroll_offset > 0.0 {
+            Some(settings.scroll_offset)
+        } else {
+            None
         };
 
         let hotkeys = Hotkeys::new(&cc.egui_ctx);
@@ -154,7 +179,13 @@ impl HushreadApp {
             visible: true,
             mouse_out_since: None,
             list_tab: ListTab::Chapters,
-            pending_offset: None,
+            pending_offset,
+            pending_frac,
+            max_scroll: 0.0,
+            dirty: false,
+            last_save: None,
+            saved_scroll: 0.0,
+            startup_match_done: false,
             shelf: scan_books(),
             status,
             jump_no: String::new(),
@@ -192,17 +223,31 @@ impl HushreadApp {
         if v {
             ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
             self.mouse_out_since = None;
+            // 每次唤出都重新匹配当下前景窗口的配色，
+            // 让窗口融进此刻屏幕上显示的那个界面里
+            self.auto_match_color();
         }
     }
 
     fn attach_book(&mut self, path: PathBuf) {
         match source::load_book(&path) {
             Ok(b) => {
+                // 同一本书：沿用配置里记的位置；换书才回到开头。
+                // 以前无论打开哪本书都把位置强制归零，重开同一本也会掉回章首。
+                let same_book = self.settings.last_book.as_deref() == Some(path.as_path());
                 let mut restore = self.settings.clone();
-                if self.settings.last_book.as_deref() != Some(path.as_path()) {
+                if !same_book {
                     restore.chapter_index = 0;
                     restore.scroll_offset = 0.0;
+                    restore.scroll_frac = None;
                 }
+                let frac = restore.scroll_frac.filter(|f| *f > 0.0);
+                let offset = if frac.is_none() {
+                    Some(restore.scroll_offset)
+                } else {
+                    None
+                };
+
                 self.reader = Reader::from_settings(&b, &restore);
                 self.status = format!(
                     "{} · {} 编码 · {} 章",
@@ -211,8 +256,11 @@ impl HushreadApp {
                     b.chapters.len()
                 );
                 self.settings.last_book = Some(path);
+                self.settings.chapter_index = self.reader.chapter;
                 self.book = Some(b);
-                self.pending_offset = Some(0.0);
+                self.pending_frac = frac;
+                self.pending_offset = offset;
+                self.mark_dirty();
                 self.list_tab = ListTab::Chapters;
             }
             Err(e) => {
@@ -224,41 +272,60 @@ impl HushreadApp {
     fn cycle_disguise(&mut self) {
         self.settings.disguise = self.settings.disguise.next();
         self.status = format!("伪装形态：{}", self.settings.disguise.label());
+        self.mark_dirty();
     }
 
     fn cycle_theme(&mut self) {
         self.settings.theme = self.settings.theme.next();
-        // 换主题就回到主题自带底色，否则自定义底色会一直盖着它
+        // 换主题就回到主题自带底色，否则自定义底色会一直盖着它；
+        // 同时停掉自动匹配，免得下次唤出又被前景配色顶掉
         self.settings.custom_bg = None;
+        self.settings.auto_match_bg = false;
         self.hex_input = to_hex(self.settings.theme.bg());
         self.restyle = true;
         self.status = format!("配色：{}（已回到主题底色）", self.settings.theme.label());
+        self.mark_dirty();
     }
 
     fn bump_font(&mut self, delta: f32) {
         let v = (self.settings.font_size + delta).clamp(10.0, 34.0);
         self.settings.font_size = v;
         self.status = format!("字号：{v:.0}");
+        self.mark_dirty();
     }
 
     fn goto_chapter(&mut self, index: usize) {
-        if let Some(b) = self.book.as_ref() {
-            if self.reader.goto(b, index) {
-                self.pending_offset = Some(0.0);
-                self.status = format!("跳到第 {}/{} 章", self.reader.chapter + 1, b.chapters.len());
-            }
+        let Some(b) = self.book.as_ref() else {
+            return;
+        };
+        let total = b.chapters.len();
+        if !self.reader.goto(b, index) {
+            return;
         }
+        let current = self.reader.chapter;
+        self.pending_frac = None;
+        self.pending_offset = Some(0.0);
+        self.mark_dirty();
+        self.status = format!("跳到第 {}/{} 章", current + 1, total);
     }
 
     fn jump_chapter(&mut self, delta: isize) {
         if let Some(b) = self.book.as_ref() {
             if self.reader.jump(b, delta) {
+                self.pending_frac = None;
                 self.pending_offset = Some(0.0);
+                self.mark_dirty();
             }
         }
     }
 
-    fn persist(&mut self, ctx: &egui::Context) {
+    /// 有状态变化需要落盘时打标记，交给节流保存处理
+    fn mark_dirty(&mut self) {
+        self.dirty = true;
+    }
+
+    /// 把窗口几何记进设置；窗口隐藏时读不到有效矩形，会自动跳过
+    fn capture_geometry(&mut self, ctx: &egui::Context) {
         if let Some(size) = ctx.input(|i| i.viewport().inner_rect).map(|r| r.size()) {
             self.settings.window_w = size.x;
             self.settings.window_h = size.y;
@@ -267,10 +334,61 @@ impl HushreadApp {
             self.settings.window_x = pos.x;
             self.settings.window_y = pos.y;
         }
-        self.reader.persist(&mut self.settings);
+    }
+
+    /// 把阅读位置与设置真正写进配置文件（原子写 + 留备份）
+    fn write_config(&mut self) {
+        self.reader.persist(&mut self.settings, self.max_scroll);
         self.settings.immersive = self.immersive;
         self.settings.show_chapter_list = self.list_open;
         self.settings.save();
+        self.saved_scroll = self.reader.scroll;
+        self.last_save = Some(Instant::now());
+        self.dirty = false;
+    }
+
+    /// 退出 / 关窗时的完整落盘：窗口几何 + 阅读位置 + 设置
+    fn persist(&mut self, ctx: &egui::Context) {
+        self.capture_geometry(ctx);
+        self.write_config();
+    }
+
+    /// 运行中的节流保存：状态一变就标记，最多隔几秒落一次盘。
+    /// 直接关机或断电时丢的只是最后几秒，而不是"上次正常退出"那一下。
+    fn autosave_tick(&mut self, ctx: &egui::Context) {
+        if !self.dirty {
+            return;
+        }
+        let due = self
+            .last_save
+            .map(|t| t.elapsed() >= AUTOSAVE_INTERVAL)
+            .unwrap_or(true);
+        if !due {
+            // 到点得有人唤醒主循环，窗口藏起来时尤其重要
+            ctx.request_repaint_after(AUTOSAVE_INTERVAL);
+            return;
+        }
+        if self.visible {
+            self.capture_geometry(ctx);
+        }
+        self.write_config();
+    }
+
+    /// 采样前景窗口的配色，把窗口底色换成同一色系，
+    /// 让它看起来就是屏幕上那片界面的一部分。
+    fn auto_match_color(&mut self) {
+        if !self.settings.auto_match_bg {
+            return;
+        }
+        match platform::foreground_color() {
+            Some(c) => {
+                self.set_bg_auto(c);
+                self.status = format!("已匹配前景配色 {}", to_hex(c));
+            }
+            None => {
+                self.status = "读不到前景配色，保持当前底色".to_string();
+            }
+        }
     }
 
     // ---------- 每帧逻辑（窗口隐藏时也会被调用） ----------
@@ -350,6 +468,7 @@ impl HushreadApp {
             } else {
                 "已显示工具栏".to_string()
             };
+            self.mark_dirty();
         }
         if f7 {
             self.cycle_disguise();
@@ -359,6 +478,7 @@ impl HushreadApp {
         }
         if tab {
             self.list_open = !self.list_open;
+            self.mark_dirty();
         }
         if bigger {
             self.bump_font(1.0);
@@ -367,7 +487,9 @@ impl HushreadApp {
             self.bump_font(-1.0);
         }
         if home {
+            self.pending_frac = None;
             self.pending_offset = Some(0.0);
+            self.mark_dirty();
         }
 
         if next {
@@ -380,9 +502,11 @@ impl HushreadApp {
         if up {
             let base = self.pending_offset.unwrap_or(self.reader.scroll);
             self.pending_offset = Some((base - step).max(0.0));
+            self.mark_dirty();
         } else if down {
             let base = self.pending_offset.unwrap_or(self.reader.scroll);
             self.pending_offset = Some(base + step);
+            self.mark_dirty();
         }
     }
 
@@ -865,7 +989,7 @@ impl HushreadApp {
                         self.confirm_pick();
                     }
                     if ui.button("跟随主题").clicked() {
-                        self.set_bg(None);
+                        self.set_bg_user(None);
                     }
                 });
                 if self.eyedropper {
@@ -899,9 +1023,42 @@ impl HushreadApp {
                             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
                         }
                         if resp.clicked() {
-                            self.set_bg(Some(*c));
+                            self.set_bg_user(Some(*c));
                         }
                     }
+                });
+
+                ui.add_space(6.0);
+
+                // ---------- 前景配色自动匹配 ----------
+                ui.label(
+                    egui::RichText::new("前景配色自动匹配")
+                        .size(11.0)
+                        .color(dim),
+                );
+                let mut auto = self.settings.auto_match_bg;
+                if ui
+                    .checkbox(&mut auto, "启动 / 唤出窗口时匹配前景界面配色")
+                    .changed()
+                {
+                    self.settings.auto_match_bg = auto;
+                    self.status = if auto {
+                        "已开启自动匹配".to_string()
+                    } else {
+                        "已关闭自动匹配，底色由你决定".to_string()
+                    };
+                    self.mark_dirty();
+                }
+                ui.horizontal(|ui| {
+                    if ui.button("立即匹配一次").clicked() {
+                        self.settings.auto_match_bg = true;
+                        self.auto_match_color();
+                    }
+                    ui.label(
+                        egui::RichText::new("取不到前景时保持当前底色")
+                            .size(10.0)
+                            .color(dim),
+                    );
                 });
             });
     }
@@ -988,23 +1145,45 @@ impl HushreadApp {
                 self.reader = Reader::from_settings(&b, &self.settings);
                 self.settings.chapter_index = self.reader.chapter;
                 self.book = Some(b);
-                self.pending_offset = Some(0.0);
+                // 重新分章后沿用原来的章内位置，而不是把正文顶回章首
+                self.max_scroll = 0.0;
+                self.pending_frac = self.settings.scroll_frac.filter(|f| *f > 0.0);
+                self.pending_offset = None;
+                self.mark_dirty();
                 self.status = format!("{title} · {enc} · {n} 章");
             }
             Err(e) => self.status = format!("重新分章失败：{e}"),
         }
     }
 
-    /// 应用手填的色值
+    /// 应用手填的色值（属于用户自己的选择）
     fn apply_hex(&mut self) {
         match parse_hex(&self.hex_input) {
-            Some(c) => self.set_bg(Some(c)),
+            Some(c) => self.set_bg_user(Some(c)),
             None => self.status = "色值格式不对，示例 #1a1c22 或 #abc".to_string(),
         }
     }
 
-    /// 设置正文底色；None 表示回到主题自带底色
-    fn set_bg(&mut self, c: Option<[u8; 3]>) {
+    /// 用户自己选底色（吸管 / 手填 / 色块 / 跟随主题）：
+    /// 一旦自己选过就停掉自动匹配，免得下次唤出又被前景配色顶掉
+    fn set_bg_user(&mut self, c: Option<[u8; 3]>) {
+        self.settings.auto_match_bg = false;
+        self.apply_bg(c);
+        self.status = match c {
+            Some(v) => format!("底色 {}（已关闭自动匹配）", to_hex(v)),
+            None => "底色跟随主题（已关闭自动匹配）".to_string(),
+        };
+        self.mark_dirty();
+    }
+
+    /// 程序自动匹配到的底色：不算用户的选择，不动自动匹配开关
+    fn set_bg_auto(&mut self, c: [u8; 3]) {
+        self.apply_bg(Some(c));
+        self.mark_dirty();
+    }
+
+    /// 写入底色并重建视觉样式；None 表示回到主题自带底色
+    fn apply_bg(&mut self, c: Option<[u8; 3]>) {
         self.settings.custom_bg = c;
         self.restyle = true;
         match c {
@@ -1023,7 +1202,7 @@ impl HushreadApp {
     fn confirm_pick(&mut self) {
         match self.picked {
             Some(c) => {
-                self.set_bg(Some(c));
+                self.set_bg_user(Some(c));
                 self.status = format!("底色已取色 {}", to_hex(c));
             }
             None => {
@@ -1117,6 +1296,25 @@ impl HushreadApp {
         });
 
         self.reader.scroll = out.state.offset.y;
+        // 记下可滚动高度上限：把像素位置折算成百分比要靠它
+        self.max_scroll = (out.content_size.y - out.inner_rect.height()).max(0.0);
+
+        // 位置的语义化恢复：拿到内容高度后把百分比换算成像素，下一帧应用
+        if let Some(frac) = self.pending_frac {
+            if self.max_scroll > 1.0 {
+                self.pending_frac = None;
+                self.pending_offset = Some(frac * self.max_scroll);
+                ui.ctx().request_repaint();
+            } else {
+                // 内容不足一屏，百分比无处可落，直接丢弃，免得以后突然滚动
+                self.pending_frac = None;
+            }
+        }
+
+        // 正文被滚过就标记待保存，交给节流保存写盘
+        if (self.reader.scroll - self.saved_scroll).abs() >= 1.0 {
+            self.mark_dirty();
+        }
 
         if let Some(b) = self.book.as_ref() {
             self.reader.sync(b, self.settings.disguise);
@@ -1161,6 +1359,8 @@ impl eframe::App for HushreadApp {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         ctx.request_repaint_after(Duration::from_millis(200));
         self.handle_hotkey(ctx);
+        // 节流保存放在这里：窗口藏起来时这个回调照样会被调用
+        self.autosave_tick(ctx);
 
         if !self.visible {
             return;
@@ -1170,6 +1370,12 @@ impl eframe::App for HushreadApp {
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+
+        // 启动后第一帧做一次配色匹配，融进当时屏幕上的界面
+        if !self.startup_match_done {
+            self.startup_match_done = true;
+            self.auto_match_color();
+        }
 
         // 换配色 / 底色后重建一次 egui 视觉样式
         if self.restyle {

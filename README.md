@@ -46,7 +46,7 @@ move it**, and drag the bottom-right corner to resize.
 | Previous / next chapter | `←` `→` / `PageUp` `PageDown` / `A` `D`, top-bar `◀` `▶` |
 | Jump to any chapter | `Tab` or `Ctrl+L` then click a chapter; or type a chapter number / title keyword in 「设置」 |
 | Change the chapter regex | 「设置」→ pick a preset (第X章 / 第X节 / Chapter N / 数字. / 【标题】) or write your own, then Apply |
-| Change the body background | 「设置」→ type a hex colour, or use the eyedropper to sample any pixel on screen |
+| Change the body background | 「设置」→ type a hex colour, use the eyedropper to sample any pixel on screen, or let the window auto-match the foreground app's colour |
 | Switch book | the 「书架」tab in the side panel, or drop a `.txt` onto the window |
 | Cycle disguise | `F7`, top-bar 「形」 |
 | Cycle theme | `Ctrl+T`, top-bar 「色」 |
@@ -63,7 +63,9 @@ trigger navigation.
 ## How the camouflage works (five layers)
 
 1. **Window shape** — borderless, translucent, always-on-top rounded card with deliberately
-   low-contrast colours, so only the text floats above the desktop.
+   low-contrast colours, so only the text floats above the desktop. On start-up and on every
+   hotkey reveal it also samples the foreground app's dominant colour and tints the window to
+   match, so it reads as part of the interface beside it.
 2. **Free placement** — draggable top bar and a resizable bottom-right corner; the position is
    remembered between runs.
 3. **OS-level hiding (Windows)** — after the window is created the app asynchronously adds
@@ -119,16 +121,20 @@ hushread/
   `ViewportCommand::BeginResize` on the bottom-right corner — native gestures, same feel as an
   ordinary window.
 - **Windows** hides from the taskbar and `Alt+Tab`; **Linux / macOS** support everything except
-  that OS-level hiding, which depends on a compositor for translucency.
+  that OS-level hiding, which depends on a compositor for translucency. Foreground colour
+  auto-matching works on Windows and on Linux under X11; on Wayland, or when screen pixels
+  cannot be read, the current colour is kept.
 
 ## Roadmap
 
 - Done: TXT reading (UTF-8 / GB18030 / UTF-16), built-in 「第X章 章节名」 default plus
   user-defined chapter regex, click-to-jump chapter list, jump by chapter number / title
-  keyword, `WASD` and arrow-key navigation, bookshelf, reading progress, adjustable
-  font/line-height/opacity, custom body background colour (eyedropper + hex), three themes,
-  four disguises, immersive mode, window drag & resize, two boss keys, auto-hide, drag-and-drop
-  and CLI book opening.
+  keyword, `WASD` and arrow-key navigation, bookshelf, semantic reading progress
+  (chapter-local fraction, autosaved every few seconds, config written atomically with a
+  backup), adjustable
+  font/line-height/opacity, custom body background colour (eyedropper + hex + foreground
+  auto-match), three themes, four disguises, immersive mode, window drag & resize, two boss keys,
+  auto-hide, drag-and-drop and CLI book opening.
 - Planned: EPUB parsing (branch reserved in `source/mod.rs`), tray icon and autostart.
 
 ## Disclaimer
