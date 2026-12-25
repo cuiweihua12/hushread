@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **默认 README 改为中文**：`README.md` 现为中文文档，仓库首页默认展示中文说明；英文版
+  移至 `README.en.md`，原先与中文重复的 `README.zh-CN.md` 已移除，两份文档顶部保留
+  中英文互切链接。CI 与 Release 的打包文件名同步更新。
+
 ## [0.4.0] - 2026-12-25
 
 ### Added
